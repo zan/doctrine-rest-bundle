@@ -4,21 +4,14 @@
 namespace Zan\DoctrineRestBundle\Annotation;
 
 
-use Doctrine\Common\Annotations\Annotation\NamedArgumentConstructor;
-use Doctrine\ORM\Mapping\Annotation;
-
 /**
- * Configures permissions for the annotated entity
+ * Configures API permissions for an entity.
  *
  * todo: examples
  * todo: support this at the property/method level?
- *
- * @Annotation
- * @NamedArgumentConstructor
- * @Target({"CLASS"})
  */
 #[\Attribute]
-class ApiPermissions implements Annotation
+class ApiPermissions
 {
     private $createSpecification = null;
     private $readSpecification = null;

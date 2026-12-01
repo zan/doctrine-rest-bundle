@@ -16,7 +16,7 @@ Both Symfony versions require `zan/common-bundle` 2.x. Update any direct
 
 ### Installation
 
-Add to `config/routes/annotations.yaml`:
+Add to `config/routes/zan_doctrine_rest.yaml`:
 
 ```yaml
 zan_doctrine_rest_bundle:
@@ -24,6 +24,12 @@ zan_doctrine_rest_bundle:
 ```
 
 Excel import and template downloads additionally require `phpoffice/phpspreadsheet`.
+
+Use PHP attributes for bundle metadata such as `#[ApiEnabled]` and
+`#[ApiPermissions]`. Import these classes from `Zan\DoctrineRestBundle\Annotation`.
+If your application explicitly configures Doctrine mapping for this bundle's
+`GeneratedPublicIdStateEntry`, set that mapping's `type` to `attribute`. Existing
+public ID state tables need no schema migration.
 
 ### Tests
 

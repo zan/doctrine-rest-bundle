@@ -9,9 +9,7 @@ use Zan\DoctrineRestBundle\Entity\GeneratedPublicIdStateEntry;
  *
  * Apply this to your entities with:
  *
- *      ORM\EntityListeners({
- *       "Zan\DoctrineRestBundle\GeneratedPublicId\GeneratedPublicIdListener"
- *      })
+ *      #[ORM\EntityListeners([\Zan\DoctrineRestBundle\GeneratedPublicId\GeneratedPublicIdListener::class])]
  *
  * See also: GeneratedPublicIdListener
  */

@@ -63,7 +63,7 @@ class PermissionsCalculatorFactory
             ));
         }
 
-        // Otherwise, build a generic calculator based off information in the annotations
+        // Otherwise, build a generic calculator from the attribute's permission settings.
         $calculator = new GenericPermissionsCalculator();
         $calculator->setCreateRoles($apiPermissionsDeclaration->getCreateSpecification());
         $calculator->setReadRoles($apiPermissionsDeclaration->getReadSpecification());

@@ -47,12 +47,15 @@ final class TestKernel extends Kernel
             'dbal' => ['driver' => 'pdo_sqlite', 'memory' => true],
             'orm' => [
                 'auto_generate_proxy_classes' => true,
-                'mappings' => ['Fixtures' => [
-                    'type' => 'attribute',
-                    'dir' => __DIR__ . '/Entity',
-                    'prefix' => __NAMESPACE__ . '\\Entity',
-                    'is_bundle' => false,
-                ]],
+                'mappings' => [
+                    'ZanDoctrineRestBundle' => ['type' => 'attribute', 'is_bundle' => true],
+                    'Fixtures' => [
+                        'type' => 'attribute',
+                        'dir' => __DIR__ . '/Entity',
+                        'prefix' => __NAMESPACE__ . '\\Entity',
+                        'is_bundle' => false,
+                    ],
+                ],
             ],
         ]);
         $container->services()->set(ItemPermissionsCalculator::class)
