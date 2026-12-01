@@ -2,8 +2,6 @@
 
 Utilities for working with large data sets.
 
-WIP - not for production use
-
 ### Compatibility
 
 This branch targets Symfony **6.4 and 7.4**, with PHP **8.1+** for Symfony 6.4
