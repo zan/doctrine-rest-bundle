@@ -6,6 +6,7 @@ namespace Zan\DoctrineRestBundle\Permissions;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Zan\DoctrineRestBundle\Annotation\ApiEnabled;
+use Zan\DoctrineRestBundle\ORM\MappedProperty;
 
 /**
  * todo: permissions calculator should be a service
@@ -46,8 +47,7 @@ class EntityPropertyEditabilityMap
 
         $classMetadata = $this->em->getClassMetadata(get_class($entity));
 
-        // Entity properties
-        foreach ($classMetadata->fieldNames as $columnName => $propertyName) {
+        foreach (array_merge($classMetadata->getFieldNames(), $classMetadata->getAssociationNames()) as $propertyName) {
             // Ignore properties that aren't accessible by the entity API system
             if (!$this->propertyAvailableToApi($entity, $propertyName)) continue;
 
@@ -55,18 +55,6 @@ class EntityPropertyEditabilityMap
                 $this->editableProperties[] = $propertyName;
             } else {
                 $this->readOnlyProperties[] = $propertyName;
-            }
-        }
-
-        // Associations
-        foreach ($classMetadata->getAssociationMappings() as $associationMapping) {
-            // Ignore properties that aren't accessible by the entity API system
-            if (!$this->propertyAvailableToApi($entity, $associationMapping['fieldName'])) continue;
-
-            if ($this->permissionsCalculator->canEditEntityProperty($entity, $associationMapping['fieldName'], $this->actingUser)) {
-                $this->editableProperties[] = $associationMapping['fieldName'];
-            } else {
-                $this->readOnlyProperties[] = $associationMapping['fieldName'];
             }
         }
     }
@@ -110,16 +98,7 @@ class EntityPropertyEditabilityMap
 
         $metadata = $this->em->getClassMetadata(get_class($entity));
 
-        // ApiEnabled attribute
-        $attributes = $metadata->reflFields[$property]->getAttributes(ApiEnabled::class);
-        if ($attributes && $attributes[0]->getName() === ApiEnabled::class)
-        {
-            static::$propertyAvailableToApiCache[$cacheKey] = true;
-            return true;
-        }
-        else {
-            static::$propertyAvailableToApiCache[$cacheKey] = false;
-            return false;
-        }
+        $reflection = MappedProperty::reflect($metadata, $property);
+        return static::$propertyAvailableToApiCache[$cacheKey] = !empty($reflection?->getAttributes(ApiEnabled::class));
     }
 }

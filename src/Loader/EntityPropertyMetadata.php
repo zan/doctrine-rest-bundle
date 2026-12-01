@@ -4,6 +4,7 @@
 namespace Zan\DoctrineRestBundle\Loader;
 
 
+use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\ClassMetadata;
 
 class EntityPropertyMetadata
@@ -20,7 +21,7 @@ class EntityPropertyMetadata
     /** @var string */
     public $targetEntityClass;
 
-    /** @var array field or association metadata as read from the ClassMetadata */
+    /** @var array field or association metadata in array form */
     public $doctrineMetadata;
 
     /**
@@ -36,19 +37,40 @@ class EntityPropertyMetadata
         $this->name = $property;
 
         // Check direct entity properties
-        if (array_key_exists($property, $entityMetadata->fieldMappings)) {
+        if ($entityMetadata->hasField($property)) {
             $this->exists = true;
-            $this->doctrineMetadata = $entityMetadata->fieldMappings[$property];
-            $this->dataType = $this->doctrineMetadata['type'];
+            $this->doctrineMetadata = (array) $entityMetadata->getFieldMapping($property);
+            $this->doctrineMetadata['nullable'] ??= false;
+            $this->dataType = $entityMetadata->getTypeOfField($property);
         }
 
         // Check associations
-        if (array_key_exists($property, $entityMetadata->associationMappings)) {
+        if ($entityMetadata->hasAssociation($property)) {
             $this->exists = true;
-            $this->doctrineMetadata = $entityMetadata->associationMappings[$property];
+            $mapping = $entityMetadata->getAssociationMapping($property);
+            $this->doctrineMetadata = is_array($mapping) ? $mapping : self::associationToArray($mapping);
             $this->dataType = 'entity';
-            $this->targetEntityClass = $this->doctrineMetadata['targetEntity'];
+            $this->targetEntityClass = $entityMetadata->getAssociationTargetClass($property);
         }
+    }
+
+    private static function associationToArray(AssociationMapping $mapping): array
+    {
+        $metadata = $mapping->toArray();
+        if (isset($metadata['joinColumns'])) {
+            $metadata['joinColumns'] = array_map(static fn ($column) => (array) $column, $metadata['joinColumns']);
+        }
+        if (isset($metadata['joinTable'])) {
+            $metadata['joinTable'] = (array) $metadata['joinTable'];
+            foreach (['joinColumns', 'inverseJoinColumns'] as $key) {
+                $metadata['joinTable'][$key] = array_map(
+                    static fn ($column) => (array) $column,
+                    $metadata['joinTable'][$key],
+                );
+            }
+        }
+
+        return $metadata;
     }
 
     /**
@@ -56,9 +78,6 @@ class EntityPropertyMetadata
      */
     public function isToManyAssociation()
     {
-        if (ClassMetadata::ONE_TO_MANY === $this->doctrineMetadata['type']) return true;
-        if (ClassMetadata::MANY_TO_MANY === $this->doctrineMetadata['type']) return true;
-
-        return false;
+        return in_array($this->doctrineMetadata['type'] ?? null, [ClassMetadata::ONE_TO_MANY, ClassMetadata::MANY_TO_MANY], true);
     }
 }

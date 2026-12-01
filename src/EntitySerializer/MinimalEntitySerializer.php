@@ -14,7 +14,7 @@ use Zan\DoctrineRestBundle\EntitySerializer\FieldMap;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Doctrine\ORM\Mapping\ClassMetadataInfo;
+use Zan\DoctrineRestBundle\ORM\MappedProperty;
 
 class MinimalEntitySerializer
 {
@@ -66,7 +66,7 @@ class MinimalEntitySerializer
         $serialized = [];
 
         // Serialize properties first
-        foreach ($metadata->fieldNames as $columnName => $propertyName) {
+        foreach ($metadata->getFieldNames() as $propertyName) {
             // If recursing, ignore fields that don't match the map
             if ($parentPath && !$fieldMap->contains($parentPath)) continue;
 
@@ -82,72 +82,30 @@ class MinimalEntitySerializer
         }
 
         // Add relationships
-        foreach ($metadata->associationMappings as $propertyName => $association) {
-            $associationMetadata = $this->em->getClassMetadata($association['targetEntity']);
-
+        foreach ($metadata->getAssociationNames() as $propertyName) {
             // Ignore properties that aren't exposed to the serializer
             if (!$this->propertyAvailableForSerialization($entity, $propertyName)) continue;
 
-            // Many To One is serialized as the ID or the full entity depending on whether it's in the map or not
-            // todo: test with one to one and pull this out into its own method
-            if (isset($association['type']) && $association['type'] & (ClassMetadataInfo::MANY_TO_ONE | ClassMetadataInfo::ONE_TO_ONE)) {
-                $checkPath = $parentPath . $propertyName;
-                // Explicitly included, serialize everything
-                if ($fieldMap->contains($checkPath)) {
-                    $assocValue = ZanObject::getPropertyValue($entity, $propertyName, true);
-                    if ($assocValue === null) continue;
-
-                    $serialized[$propertyName] = $this->recursiveSerialize($assocValue, $fieldMap, $parentPath . $propertyName . '.', $associationMetadata);
+            $checkPath = $parentPath . $propertyName;
+            if ($metadata->isSingleValuedAssociation($propertyName) && !$fieldMap->contains($checkPath)) {
+                $related = ZanObject::getPropertyValue($entity, $propertyName, true);
+                if ($related !== null) {
+                    $serialized[$propertyName] = $related->getId();
                 }
-                // Otherwise, just include the ID
-                else {
-                    // This will be a doctrine proxy object or null
-                    $assocValue = ZanObject::getPropertyValue($entity, $propertyName, true);
-                    if ($assocValue === null) continue;
-
-                    $serialized[$propertyName] = $assocValue->getId(); // todo: works with other ID fields?
-                }
-                // Handled, continue
                 continue;
             }
 
-            // "type" is a bitmask, see doctrine's ClassMetadaInfo.php
-            // "X To Many" associations become arrays
-            if (isset($association['type']) && $association['type'] & ClassMetadataInfo::TO_MANY) {
-                $checkPath = $parentPath . $propertyName;
-                if ($fieldMap->contains($checkPath)) {
-                    $assocValues = ZanObject::getPropertyValue($entity, $propertyName, true);
-                    $serValues = [];
-                    foreach ($assocValues as $assocValue) {
-                        $serValues[] = $this->recursiveSerialize($assocValue, $fieldMap, $parentPath . $propertyName . '.', $associationMetadata);
-                    }
-                    $serialized[$propertyName] = $serValues;
+            if (!$fieldMap->contains($checkPath)) continue;
+
+            $associationMetadata = $this->em->getClassMetadata($metadata->getAssociationTargetClass($propertyName));
+            $related = ZanObject::getPropertyValue($entity, $propertyName, true);
+            if ($metadata->isCollectionValuedAssociation($propertyName)) {
+                $serialized[$propertyName] = [];
+                foreach ($related as $record) {
+                    $serialized[$propertyName][] = $this->recursiveSerialize($record, $fieldMap, $checkPath . '.', $associationMetadata);
                 }
-                continue; // no more processing since this association is handled
-            }
-
-            // Entities with composite identifiers aren't supported
-            if ($associationMetadata->isIdentifierComposite) continue;
-            // Entities without identifiers aren't supported
-            if (count($associationMetadata->identifier) === 0) continue;
-            $identifierProperty = $associationMetadata->identifier[0];
-
-            $associationEntity = ZanObject::getPropertyValue($entity, $propertyName, true);
-            if (null === $associationEntity) continue;
-
-            // If this association isn't in the list of serialized fields, return the identifier of the related entity
-            $checkPath = $parentPath . $propertyName . '.' . $identifierProperty;
-            if (!$fieldMap->contains($checkPath)) {
-                // todo: should support alternate primary keys
-                if (is_callable([$associationEntity, 'getId'])) {
-                    $serialized[$propertyName] = $associationEntity->getId();
-                }
-                // todo: arrays of entities? not sure about this, I think it would always require an additional join
-                // skip associations that aren't to things with a primary key
-                continue;
-            }
-            else {
-                $serialized[$propertyName] = $this->recursiveSerialize($associationEntity, $fieldMap, $parentPath . $propertyName . '.', $associationMetadata);
+            } elseif ($related !== null) {
+                $serialized[$propertyName] = $this->recursiveSerialize($related, $fieldMap, $checkPath . '.', $associationMetadata);
             }
         }
 
@@ -219,14 +177,7 @@ class MinimalEntitySerializer
 
         $metadata = $this->em->getClassMetadata(get_class($entity));
 
-        $attributes = $metadata->reflFields[$property]->getAttributes(ApiEnabled::class);
-        if ($attributes && $attributes[0]->getName() === ApiEnabled::class) {
-            static::$propertyAvailableForSerializationCache[$cacheKey] = true;
-            return true;
-        }
-        else {
-            static::$propertyAvailableForSerializationCache[$cacheKey] = false;
-            return false;
-        }
+        $reflection = MappedProperty::reflect($metadata, $property);
+        return static::$propertyAvailableForSerializationCache[$cacheKey] = !empty($reflection?->getAttributes(ApiEnabled::class));
     }
 }
