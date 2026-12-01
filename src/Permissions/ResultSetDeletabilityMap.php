@@ -22,7 +22,7 @@ class ResultSetDeletabilityMap
     protected $actingUser;
 
     // todo: $actingUser should allow nulls or be the first argument
-    public function __construct(PermissionsCalculatorInterface $permissionsCalculator = null, $actingUser)
+    public function __construct(?PermissionsCalculatorInterface $permissionsCalculator, $actingUser)
     {
         $this->permissionsCalculator = $permissionsCalculator;
         $this->actingUser = $actingUser;

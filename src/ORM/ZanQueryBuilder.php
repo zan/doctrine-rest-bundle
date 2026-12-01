@@ -95,7 +95,7 @@ class ZanQueryBuilder extends QueryBuilder
         throw new \ErrorException('Reached the end of the property specification (' . $propertyPath . ') without finding a field');
     }
 
-    protected function buildJoinAlias(string $entityNamespace, string $property, ResolvedProperty $resolvedProperty = null): string
+    protected function buildJoinAlias(string $entityNamespace, string $property, ?ResolvedProperty $resolvedProperty = null): string
     {
         // Remove App\Entity\ prefix to clean things up
         $entityNamespace = ZanString::removePrefix($entityNamespace, '\\');

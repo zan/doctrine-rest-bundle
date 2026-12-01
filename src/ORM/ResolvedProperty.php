@@ -16,7 +16,7 @@ class ResolvedProperty
     /** @var string Doctrine "field type" (string, text, int, etc.) */
     private ?string $fieldType;
 
-    public function __construct($queryAlias = null, \ReflectionProperty $reflectionProperty = null, string $fieldType = null)
+    public function __construct($queryAlias = null, ?\ReflectionProperty $reflectionProperty = null, ?string $fieldType = null)
     {
         $this->queryAlias = $queryAlias;
 

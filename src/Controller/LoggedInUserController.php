@@ -7,7 +7,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Security;
+use Symfony\Bundle\SecurityBundle\Security;
 use Zan\CommonBundle\Util\RequestUtils;
 use Zan\CommonBundle\Util\ZanArray;
 use Zan\DoctrineRestBundle\EntitySerializer\MinimalEntitySerializer;

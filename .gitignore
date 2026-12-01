@@ -1,2 +1,6 @@
 ### Jetbrains IDE
 /.idea
+/vendor/
+/composer.lock
+/.phpunit.cache/
+/var/

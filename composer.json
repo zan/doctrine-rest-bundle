@@ -4,12 +4,25 @@
   "type": "symfony-bundle",
   "license": "MIT",
   "require": {
-      "php": ">=8.0",
+      "php": ">=8.1",
       "doctrine/dbal": "^3.3",
-      "symfony/http-foundation": "^5.4||^6.4",
-      "symfony/http-kernel": "^5.4||^6.4",
-      "symfony/dependency-injection": "^5.4||^6.4",
-      "zan/common-bundle": "^1.2"
+      "doctrine/orm": "^2.14",
+      "symfony/framework-bundle": "^6.4 || ^7.4",
+      "symfony/http-foundation": "^6.4 || ^7.4",
+      "symfony/http-kernel": "^6.4 || ^7.4",
+      "symfony/dependency-injection": "^6.4 || ^7.4",
+      "symfony/security-bundle": "^6.4 || ^7.4",
+      "symfony/workflow": "^6.4 || ^7.4",
+      "symfony/yaml": "^6.4 || ^7.4",
+      "zan/common-bundle": "^2.0"
+  },
+  "require-dev": {
+    "doctrine/doctrine-bundle": "^2.10",
+    "phpunit/phpunit": "^10.5",
+    "symfony/browser-kit": "^6.4 || ^7.4"
+  },
+  "suggest": {
+    "phpoffice/phpspreadsheet": "Required for Excel import and template downloads"
   },
   "autoload": {
     "psr-4": {
