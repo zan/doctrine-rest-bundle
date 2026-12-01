@@ -14,6 +14,11 @@ breaking compatibility change for the next release.
 Both Symfony versions require `zan/common-bundle` 2.x. Update any direct
 `zan/common-bundle` 1.x constraint in your application when upgrading this bundle.
 
+The bundle supports Doctrine ORM 2.14+ and 3.8+ with DBAL 3. It uses Doctrine
+Collections 1.5+ or 2.x to preserve the collection APIs. ORM 3 requires
+Collections 2.2+. The Symfony integration tests use DoctrineBundle 2.19.4 or
+later in the 2.x series.
+
 ### Installation
 
 Add to `config/routes/zan_doctrine_rest.yaml`:
@@ -40,6 +45,9 @@ the repository root; host PHP and Composer are unnecessary:
 # Test Symfony 6.4 on PHP 8.1:
 ./scripts/test --php 8.1 --symfony 6.4
 
+# Test Doctrine ORM 3:
+./scripts/test --php 8.4 --symfony 7.4 --orm 3
+
 # Test the lowest resolvable dependencies:
 ./scripts/test --php 8.1 --symfony 6.4 --dependencies lowest
 
@@ -51,9 +59,9 @@ the repository root; host PHP and Composer are unnecessary:
 ./scripts/test --matrix
 ```
 
-Without options, `./scripts/test` selects PHP 8.2, Symfony 7.4, and latest
-dependencies. The runner accepts PHP 8.1 through 8.6. Symfony 7.4 requires
-PHP 8.2 or later.
+Without options, `./scripts/test` selects PHP 8.2, Symfony 7.4, Doctrine ORM 2,
+and latest dependencies. The runner accepts PHP 8.1 through 8.6. Symfony 7.4
+requires PHP 8.2 or later.
 
 The first run builds a PHP CLI image with Composer and the test extensions.
 Subsequent builds reuse Docker layers. Source is mounted read-only and copied to
@@ -80,14 +88,8 @@ in-process browser; they do not start a web server.
 GitHub Actions runs the same wrapper on Ubuntu for pull requests and pushes to
 `main`. It caches image layers and Composer downloads.
 
-| PHP | Symfony | Dependencies |
-| --- | --- | --- |
-| 8.4 | 6.4 | Latest |
-| 8.4 | 7.4 | Latest |
-| 8.5 | 6.4 | Latest |
-| 8.5 | 7.4 | Latest |
-| 8.6 | 6.4 | Latest |
-| 8.6 | 7.4 | Latest |
+The matrix tests PHP 8.4, 8.5, and 8.6 with both Symfony versions and both ORM
+majors. Each job uses the latest compatible dependencies.
 
 Every combination reports its own result; dependency and test failures produce
 nonzero exit codes. CI sets `TEST_IMAGE_PREBUILT=1` after loading the test image

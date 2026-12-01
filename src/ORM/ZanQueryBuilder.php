@@ -35,13 +35,13 @@ class ZanQueryBuilder extends QueryBuilder
         // Early exit if there are no dots in the property path since that means it's directly on the entity being queried
         if (count($pathQueue) === 1) {
             $classMetadata = $this->getEntityManager()->getClassMetadata($rootEntity);
-            if (!array_key_exists($propertyPath, $classMetadata->fieldNames)) {
+            if (!$classMetadata->hasField($propertyPath)) {
                 throw new \InvalidArgumentException($rootEntity . ' does not have property "' . $propertyPath . '"');
             }
 
             return new ResolvedProperty(
                 $this->getRootAlias() . '.' . $propertyPath,
-                $classMetadata->getReflectionProperty($propertyPath),
+                MappedProperty::reflect($classMetadata, $propertyPath),
                 $classMetadata->getTypeOfField($propertyPath)
             );
         }
@@ -57,12 +57,11 @@ class ZanQueryBuilder extends QueryBuilder
 
             // Check if it's an association
             if ($classMetadata->hasAssociation($currProperty)) {
-                $association = $classMetadata->getAssociationMapping($currProperty);
                 // Associations need to be joined
                 $joinAlias = $this->buildJoinAlias($currEntity, $currProperty, $resolvedProperty);
                 $this->leftJoin($joinTableName . '.' . $currProperty, $joinAlias);
                 // Update $currEntity so that it refers to the entity that was just joined
-                $currEntity = $association['targetEntity'];
+                $currEntity = $classMetadata->getAssociationTargetClass($currProperty);
                 // Next join table will be the alias we just created
                 $joinTableName = $joinAlias;
 
@@ -70,18 +69,16 @@ class ZanQueryBuilder extends QueryBuilder
                 if (count($pathQueue) === 1) {
                     $resolvedProperty->setQueryAlias($joinAlias);
                     $resolvedProperty->setFieldType($classMetadata->getTypeOfField($currProperty));
-                    $resolvedProperty->setReflectionProperty($classMetadata->getReflectionProperty($currProperty));
+                    $resolvedProperty->setReflectionProperty(MappedProperty::reflect($classMetadata, $currProperty));
                     return $resolvedProperty;
                 }
             }
             // It's a field on the entity
             else {
-                $field = $classMetadata->getFieldMapping($currProperty);
-                if ($field) {
-                    // The field is the final node in the tree, so the most recent joinAlias can be used to query on it
-                    $resolvedProperty->setQueryAlias($joinAlias . '.' . $field['fieldName']);
+                if (count($pathQueue) === 1 && $classMetadata->hasField($currProperty)) {
+                    $resolvedProperty->setQueryAlias($joinTableName . '.' . $currProperty);
                     $resolvedProperty->setFieldType($classMetadata->getTypeOfField($currProperty));
-                    $resolvedProperty->setReflectionProperty($classMetadata->getReflectionProperty($currProperty));
+                    $resolvedProperty->setReflectionProperty(MappedProperty::reflect($classMetadata, $currProperty));
                     return $resolvedProperty;
                 }
                 else {
@@ -190,11 +187,11 @@ class ZanQueryBuilder extends QueryBuilder
      *
      * @return $this
      */
-    public function leftJoin($join, $alias, $conditionType = null, $condition = null, $indexBy = null)
+    public function leftJoin($join, $alias, $conditionType = null, $condition = null, $indexBy = null): static
     {
         $joinHash = $join . '-' . $alias;
 
-        if ($this->hasLeftJoin($joinHash)) return;
+        if ($this->hasLeftJoin($joinHash)) return $this;
 
         $this->leftJoinHashes[$joinHash] = true;
         return parent::leftJoin($join, $alias, $conditionType, $condition, $indexBy);

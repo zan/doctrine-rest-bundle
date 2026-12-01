@@ -11,6 +11,7 @@ use Symfony\Bundle\SecurityBundle\SecurityBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Zan\DoctrineRestBundle\Permissions\AlwaysAllowsPermissionsCalculator;
 use Zan\DoctrineRestBundle\ZanDoctrineRestBundle;
 
 final class TestKernel extends Kernel
@@ -59,6 +60,8 @@ final class TestKernel extends Kernel
             ],
         ]);
         $container->services()->set(ItemPermissionsCalculator::class)
+            ->tag('zan.permissions_calculator');
+        $container->services()->set(AlwaysAllowsPermissionsCalculator::class)
             ->tag('zan.permissions_calculator');
     }
 

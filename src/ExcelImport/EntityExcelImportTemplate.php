@@ -137,7 +137,7 @@ abstract class EntityExcelImportTemplate extends BaseExcelImportTemplate
 
                 // Make this field required if it's not nullable
                 $doctrineMetadata = $propertyMetadata->doctrineMetadata;
-                if ($doctrineMetadata['isOwningSide'] && $doctrineMetadata['joinColumns'][0]['nullable'] === false) {
+                if ($doctrineMetadata['isOwningSide'] && ($doctrineMetadata['joinColumns'][0]['nullable'] ?? true) === false) {
                     $column->setAllowBlank(false);
                 }
             }

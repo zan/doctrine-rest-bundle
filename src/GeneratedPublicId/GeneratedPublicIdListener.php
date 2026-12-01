@@ -2,16 +2,16 @@
 
 namespace Zan\DoctrineRestBundle\GeneratedPublicId;
 
-use Doctrine\ORM\Event\LifecycleEventArgs;
+use Doctrine\ORM\Event\PostPersistEventArgs;
 use Zan\DoctrineRestBundle\Entity\GeneratedPublicIdStateEntry;
 
 class GeneratedPublicIdListener
 {
-    public function postPersist($entity, LifecycleEventArgs $args)
+    public function postPersist($entity, PostPersistEventArgs $args)
     {
         if (!$entity instanceof GeneratedPublicIdInterface) throw new \InvalidArgumentException(get_class($entity) . " must be an instance of GeneratedPublicIdInterface");
 
-        $em = $args->getEntityManager();
+        $em = $args->getObjectManager();
 
         // Early exit if this entity already has a publicId
         if ($entity->getPublicId() !== null) return;
