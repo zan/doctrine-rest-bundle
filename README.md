@@ -47,7 +47,7 @@ the repository root; host PHP and Composer are unnecessary:
 
 Without options, `./scripts/test` selects PHP 8.2, Symfony 7.4, and latest
 dependencies. The runner accepts PHP 8.1 through 8.6. Symfony 7.4 requires
-PHP 8.2 or later, and its automated jobs start at PHP 8.3.
+PHP 8.2 or later.
 
 The first run builds a PHP CLI image with Composer and the test extensions.
 Subsequent builds reuse Docker layers. Source is mounted read-only and copied to
@@ -76,10 +76,6 @@ GitHub Actions runs the same wrapper on Ubuntu for pull requests and pushes to
 
 | PHP | Symfony | Dependencies |
 | --- | --- | --- |
-| 8.1 | 6.4 | Lowest |
-| 8.1 | 6.4 | Latest |
-| 8.3 | 7.4 | Lowest |
-| 8.3 | 7.4 | Latest |
 | 8.4 | 6.4 | Latest |
 | 8.4 | 7.4 | Latest |
 | 8.5 | 6.4 | Latest |

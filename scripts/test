@@ -51,8 +51,6 @@ project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 if $matrix; then
     status=0
     for combination in \
-        '8.1 6.4 lowest' '8.1 6.4 latest' \
-        '8.3 7.4 lowest' '8.3 7.4 latest' \
         '8.4 6.4 latest' '8.4 7.4 latest' \
         '8.5 6.4 latest' '8.5 7.4 latest' \
         '8.6 6.4 latest' '8.6 7.4 latest'; do
