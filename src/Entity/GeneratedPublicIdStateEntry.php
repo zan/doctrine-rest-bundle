@@ -6,24 +6,20 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Stores state used for generating public IDs on entities that implement GeneratedPublicIdInterface
- * 
- * @ORM\Entity
- * @ORM\Table(name="zan_drest_generatedPublicIdState")
  */
+#[ORM\Entity]
+#[ORM\Table(name: 'zan_drest_generatedPublicIdState')]
 class GeneratedPublicIdStateEntry
 {
-    /**
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="integer")
-     */
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'integer')]
     private ?int $id;
 
     /**
      * The namespace of the entity implementing GeneratedPublicIdInterface
-     *
-     * @ORM\Column(type="string", length=255, nullable=false, unique=false)
      */
+    #[ORM\Column(type: 'string', length: 255)]
     private string $entityNamespace;
 
     /**
@@ -34,16 +30,11 @@ class GeneratedPublicIdStateEntry
      *
      * If there will be multiple instances, build a unique key using the namespace and
      * entity ID (for example).
-     *
-     * @ORM\Column(type="string", length=255, nullable=false, unique=true)
      */
+    #[ORM\Column(type: 'string', length: 255, unique: true)]
     private string $entityKey;
 
-    /**
-     * The namespace of the entity implementing GeneratedPublicIdInterface
-     *
-     * @ORM\Column(type="json", nullable=true)
-     */
+    #[ORM\Column(type: 'json', nullable: true)]
     private mixed $state = null;
 
     public function __construct(string $entityNamespace, string $entityKey)

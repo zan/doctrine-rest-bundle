@@ -158,7 +158,7 @@ abstract class AbstractEntityResultSet
      *
      * Identifiers are any of the following:
      *  - The doctrine ORM\Id property
-     *  - Any property annotated with Zan\PublicId
+     *  - Any property with the PublicId attribute
      */
     public function addIdentifierFilter($identifier)
     {
