@@ -31,7 +31,7 @@ class EntityPropertyEditabilityMap
 
     public function __construct(
         EntityManagerInterface $em,
-        PermissionsCalculatorInterface $permissionsCalculator = null,
+        ?PermissionsCalculatorInterface $permissionsCalculator,
         $actingUser
     ) {
         $this->em = $em;

@@ -5,7 +5,7 @@ namespace Zan\DoctrineRestBundle\Controller;
 
 
 use Doctrine\ORM\OptimisticLockException;
-use Symfony\Component\Security\Core\Security;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Workflow\Registry;
 use Zan\CommonBundle\Util\RequestUtils;
@@ -410,7 +410,7 @@ class EntityDataController
                 if ($permissionsCalculator) $prnPermissionsCalculator = get_class($permissionsCalculator);
                 ZanDebug::dump("Using permissions calculator class: " . $prnPermissionsCalculator);
                 ZanDebug::dump("Entity class name: " . $entityClassName);
-                ZanDebug::dump("User: " . $user->getUsername());
+                ZanDebug::dump("User: " . ($user?->getUserIdentifier() ?? '<anonymous>'));
             }
 
             throw new ApiException('This entity is not available for API access', Error::NO_ENTITY_PERMISSIONS);
@@ -528,7 +528,7 @@ class EntityDataController
                 $prnPermissionsCalculator = get_class($permissionsCalculator);
                 ZanDebug::dump("Using permissions calculator class: " . $prnPermissionsCalculator);
                 ZanDebug::dump("Entity class name: " . $entityClassName);
-                ZanDebug::dump("User: " . $user->getUsername());
+                ZanDebug::dump("User: " . ($user?->getUserIdentifier() ?? '<anonymous>'));
             }
 
             return new JsonResponse([
