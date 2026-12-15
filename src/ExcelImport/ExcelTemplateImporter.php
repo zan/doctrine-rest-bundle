@@ -2,6 +2,7 @@
 
 namespace Zan\DoctrineRestBundle\ExcelImport;
 
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class ExcelTemplateImporter
@@ -12,25 +13,20 @@ class ExcelTemplateImporter
         $columnKeys = $columns->getKeys();
 
         // Early exit if there isn't at least one data row
-        if ($worksheet->getHighestRow() < 2) {
+        if (!$columnKeys || $worksheet->getHighestRow() < 2) {
             return;
         }
 
-        // Pass 1 - figure out where the real end row is
-        // This allows having extra columns in the Excel file that are effectively ignored during import even if
-        // They have extra data in them
+        // Formatting can extend through XFD. Bound both iterators before they create empty cells.
+        $endColumn = Coordinate::stringFromColumnIndex(min(
+            count($columnKeys),
+            Coordinate::columnIndexFromString($worksheet->getHighestColumn())
+        ));
+
+        // Pass 1 - find the last row with a value in a template column.
         $lastRowIndex = 0;
         foreach ($worksheet->getRowIterator(2) as $row) {
-            $cellIterator = $row->getCellIterator();
-            // Iterate all cells regardless of whether they have values so we stay in sync with columns
-            $cellIterator->setIterateOnlyExistingCells(false);
-
-            $colIdx = 0; // 0-based for working with the php columns array
-            foreach ($cellIterator as $cell) {
-                // Ignore extra columns
-                if ($colIdx > count($columnKeys) - 1) continue;
-                $colIdx++;
-
+            foreach ($row->getCellIterator('A', $endColumn) as $cell) {
                 // Consider it a valid row if there's anything "non-empty" in the cell
                 if (
                     $cell->getValue() !== null
@@ -47,7 +43,7 @@ class ExcelTemplateImporter
             // Stop iterating if we've hit the end of valid data (see pass 1 above)
             if ($row->getRowIndex() > $lastRowIndex) break;
 
-            $cellIterator = $row->getCellIterator();
+            $cellIterator = $row->getCellIterator('A', $endColumn);
             // Iterate all cells regardless of whether they have values so we stay in sync with columns
             $cellIterator->setIterateOnlyExistingCells(false);
 
@@ -57,10 +53,6 @@ class ExcelTemplateImporter
             $humanReadableValues = [];
             $colIdx = 0; // 0-based for working with the php columns array
             foreach ($cellIterator as $cell) {
-                // Might have more known columns than data, ignore it here and let validation catch it
-                // This is to make it easier to support multiple template versions that have optional columns added to them
-                if ($colIdx > count($columnKeys) - 1) continue;
-
                 $templateColumn = $columns->get($columnKeys[$colIdx]);
                 if (!$templateColumn) throw new \LogicException('Failed to resolve column ' . $columnKeys[$colIdx]);
 
