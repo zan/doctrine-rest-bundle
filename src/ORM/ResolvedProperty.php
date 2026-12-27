@@ -11,12 +11,12 @@ class ResolvedProperty
     /** @var array|string[]  */
     private array $joinedTables = [];
 
-    private ?\ReflectionProperty $reflectionProperty;
+    private \ReflectionProperty $reflectionProperty;
 
     /** @var string Doctrine "field type" (string, text, int, etc.) */
     private ?string $fieldType;
 
-    public function __construct($queryAlias = null, ?\ReflectionProperty $reflectionProperty = null, ?string $fieldType = null)
+    public function __construct($queryAlias, \ReflectionProperty $reflectionProperty, ?string $fieldType = null)
     {
         $this->queryAlias = $queryAlias;
 
@@ -31,8 +31,6 @@ class ResolvedProperty
      */
     public function isEligibleForNaturalSort()
     {
-        if (!$this->reflectionProperty) throw new \LogicException('ResolvedProperty was not created with a reflectionProperty');
-
         $sorterAttr = $this->reflectionProperty->getAttributes(Sorter::class);
         if (!$sorterAttr) return false;
 
@@ -62,12 +60,12 @@ class ResolvedProperty
         $this->queryAlias = $alias;
     }
 
-    public function getReflectionProperty(): ?\ReflectionProperty
+    public function getReflectionProperty(): \ReflectionProperty
     {
         return $this->reflectionProperty;
     }
 
-    public function setReflectionProperty(?\ReflectionProperty $reflectionProperty): void
+    public function setReflectionProperty(\ReflectionProperty $reflectionProperty): void
     {
         $this->reflectionProperty = $reflectionProperty;
     }

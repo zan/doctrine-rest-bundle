@@ -29,67 +29,46 @@ class ZanQueryBuilder extends QueryBuilder
      */
     public function resolveProperty($propertyPath): ResolvedProperty
     {
-        $rootEntity = $this->getRootEntityNamespace();
-        $pathQueue = explode('.', $propertyPath);
+        $entity = $this->getRootEntityNamespace();
+        $metadata = $this->getEntityManager()->getClassMetadata($entity);
+        $path = explode('.', $propertyPath);
+        $property = array_pop($path);
 
-        // Early exit if there are no dots in the property path since that means it's directly on the entity being queried
-        if (count($pathQueue) === 1) {
-            $classMetadata = $this->getEntityManager()->getClassMetadata($rootEntity);
-            if (!$classMetadata->hasField($propertyPath)) {
-                throw new \InvalidArgumentException($rootEntity . ' does not have property "' . $propertyPath . '"');
+        // Resolve the target before passing the property to buildJoinAlias().
+        $joins = [];
+        foreach ($path as $association) {
+            if (!$metadata->hasAssociation($association)) {
+                throw new \ErrorException("Invalid field: could not find $association on $entity");
             }
-
-            return new ResolvedProperty(
-                $this->getRootAlias() . '.' . $propertyPath,
-                MappedProperty::reflect($classMetadata, $propertyPath),
-                $classMetadata->getTypeOfField($propertyPath)
-            );
+            $joins[] = [$entity, $association];
+            $entity = $metadata->getAssociationTargetClass($association);
+            $metadata = $this->getEntityManager()->getClassMetadata($entity);
         }
 
-        $currEntity = $rootEntity;
-        // Start with the entity alias
-        $joinTableName = $this->getRootAlias();
-
-        $resolvedProperty = new ResolvedProperty();
-        while (count($pathQueue) > 0) {
-            $currProperty = $pathQueue[0];
-            $classMetadata = $this->getEntityManager()->getClassMetadata($currEntity);
-
-            // Check if it's an association
-            if ($classMetadata->hasAssociation($currProperty)) {
-                // Associations need to be joined
-                $joinAlias = $this->buildJoinAlias($currEntity, $currProperty, $resolvedProperty);
-                $this->leftJoin($joinTableName . '.' . $currProperty, $joinAlias);
-                // Update $currEntity so that it refers to the entity that was just joined
-                $currEntity = $classMetadata->getAssociationTargetClass($currProperty);
-                // Next join table will be the alias we just created
-                $joinTableName = $joinAlias;
-
-                // If this is the last property to resolve, return it
-                if (count($pathQueue) === 1) {
-                    $resolvedProperty->setQueryAlias($joinAlias);
-                    $resolvedProperty->setFieldType($classMetadata->getTypeOfField($currProperty));
-                    $resolvedProperty->setReflectionProperty(MappedProperty::reflect($classMetadata, $currProperty));
-                    return $resolvedProperty;
-                }
+        $isField = $metadata->hasField($property);
+        if (!$isField) {
+            if (!$joins) {
+                throw new \InvalidArgumentException($entity . ' does not have property "' . $property . '"');
             }
-            // It's a field on the entity
-            else {
-                if (count($pathQueue) === 1 && $classMetadata->hasField($currProperty)) {
-                    $resolvedProperty->setQueryAlias($joinTableName . '.' . $currProperty);
-                    $resolvedProperty->setFieldType($classMetadata->getTypeOfField($currProperty));
-                    $resolvedProperty->setReflectionProperty(MappedProperty::reflect($classMetadata, $currProperty));
-                    return $resolvedProperty;
-                }
-                else {
-                    throw new \ErrorException("Invalid field: could not find $currProperty on $currEntity");
-                }
+            if (!$metadata->hasAssociation($property)) {
+                throw new \ErrorException("Invalid field: could not find $property on $entity");
             }
-
-            array_shift($pathQueue);
+            $joins[] = [$entity, $property];
         }
 
-        throw new \ErrorException('Reached the end of the property specification (' . $propertyPath . ') without finding a field');
+        $reflection = MappedProperty::reflect($metadata, $property)
+            ?? throw new \LogicException("Cannot reflect mapped property $property on $entity");
+        $resolvedProperty = new ResolvedProperty(null, $reflection, $metadata->getTypeOfField($property));
+
+        $alias = $this->getRootAlias();
+        foreach ($joins as [$owner, $association]) {
+            $joinAlias = $this->buildJoinAlias($owner, $association, $resolvedProperty);
+            $this->leftJoin($alias . '.' . $association, $joinAlias);
+            $alias = $joinAlias;
+        }
+        $resolvedProperty->setQueryAlias($isField ? $alias . '.' . $property : $alias);
+
+        return $resolvedProperty;
     }
 
     protected function buildJoinAlias(string $entityNamespace, string $property, ?ResolvedProperty $resolvedProperty = null): string

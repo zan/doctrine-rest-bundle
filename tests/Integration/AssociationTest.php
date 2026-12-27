@@ -17,6 +17,7 @@ use Zan\DoctrineRestBundle\ExcelImport\ExcelImportContext;
 use Zan\DoctrineRestBundle\ExcelImport\MultiEntityColumn;
 use Zan\DoctrineRestBundle\Loader\ApiEntityLoader;
 use Zan\DoctrineRestBundle\Loader\EntityPropertyMetadata;
+use Zan\DoctrineRestBundle\ORM\ResolvedProperty;
 use Zan\DoctrineRestBundle\ORM\ZanQueryBuilder;
 use Zan\DoctrineRestBundle\Permissions\AlwaysAllowsPermissionsCalculator;
 use Zan\DoctrineRestBundle\Permissions\EntityPropertyEditabilityMap;
@@ -63,6 +64,30 @@ final class AssociationTest extends KernelTestCase
         $groups = new GenericEntityResultSet(CatalogGroup::class, $this->em);
         $groups->addOrderBy('label', 'DESC');
         self::assertSame(['Charlie', 'Bravo', 'Alpha'], array_map(static fn (CatalogGroup $group) => $group->label, $groups->getResults()));
+    }
+
+    public function testTargetFieldIsAvailableWhenBuildingJoinAliases(): void
+    {
+        $builder = new class($this->em) extends ZanQueryBuilder {
+            public ?\ReflectionProperty $reflectionDuringJoin = null;
+
+            protected function buildJoinAlias(string $entityNamespace, string $property, ?ResolvedProperty $resolvedProperty = null): string
+            {
+                $this->reflectionDuringJoin = $resolvedProperty?->getReflectionProperty();
+                return parent::buildJoinAlias($entityNamespace, $property, $resolvedProperty);
+            }
+        };
+        $builder->select('e')->from(CatalogItem::class, 'e');
+
+        $resolved = $builder->resolveProperty('category.label');
+
+        self::assertSame($resolved->getReflectionProperty(), $builder->reflectionDuringJoin);
+        self::assertCount(1, $resolved->getJoinedAliases());
+        self::assertSame($resolved->getJoinedAliases()[0] . '.label', $resolved->getQueryAlias());
+        self::assertSame(CatalogGroup::class, $resolved->getReflectionProperty()->getDeclaringClass()->getName());
+        self::assertSame('label', $resolved->getReflectionProperty()->getName());
+        self::assertSame('string', $resolved->getFieldType());
+        self::assertFalse($resolved->isEligibleForNaturalSort());
     }
 
     public function testDuplicateLeftJoinsKeepTheBuilderFluent(): void
